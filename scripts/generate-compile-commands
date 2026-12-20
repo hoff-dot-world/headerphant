@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Pass target name you want compile_commands.json file to be generated for.
+# It is assumed that target output files are generated in `build` directory.
+# Example: ./scripts/generate-compile-commands test_arena
+
+set -eu
+
+# Check if Makefile exists
+if [[ ! -f Makefile ]]; then echo 'Makefile not found' && exit 1; fi
+
+# Check if bear is available
+if ! command -v bear >/dev/null 2>&1; then
+    echo 'bear not available'
+    echo 'See https://github.com/rizsotto/bear'
+    exit 1;
+fi
+
+target=$1
+build_dir=build
+targets=($(make list))
+
+# Get .PHONY targets even if they are split into multiple lines with escape character '\'
+while read line; do
+    if [[ $line == *.PHONY:* ]]; then
+        phony_targets=($line)
+    fi
+done < Makefile
+
+# Remove .PHONY targets from target list
+for pt in "${phony_targets[@]}"; do
+    if [[ $pt = $target ]]; then
+        echo 'Cannot generate compile_commands.json for .PHONY target'
+        exit 1
+    fi
+    for i in "${!targets[@]}"; do
+        if [[ "${targets[i]}" == "$pt" ]]; then
+            unset 'targets[i]'
+        fi
+    done
+done
+
+# Finally what's important
+for t in "${targets[@]}"; do
+    if [[ $t == $target ]]; then
+        rm -f $build_dir/$target
+        bear -- make $target
+    fi
+done
