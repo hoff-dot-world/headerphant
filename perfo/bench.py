@@ -24,6 +24,12 @@ BENCH_IMPL = {
 	"filez": {"c": "filez", "cpp": "fstream", "go": "bufio", "python": "open"},
 	"csv": {"c": "csv", "go": "encoding/csv", "python": "csv"},
 	"socket": {"c": "socket", "go": "net", "python": "socket"},
+	"mutex": {"c": "mutex", "cpp": "mutex"},
+	"condvar": {"c": "condvar", "cpp": "condition_variable"},
+	"mpmcqueue": {"c": "mpmcqueue", "cpp": "queue + condition_variable", "go": "chan", "python": "queue.Queue"},
+	"thread": {"c": "thread", "cpp": "thread"},
+	"threadpool": {"c": "threadpool", "cpp": "async", "python": "ThreadPoolExecutor"},
+	"waitgroup": {"c": "waitgroup", "go": "sync.WaitGroup"},
 }
 
 BENCH_LANG = {"c": "C", "cpp": "C++", "go": "Go", "python": "Python"}
@@ -49,7 +55,10 @@ BENCH_WORD_BYTES = 8
 
 BENCH_DEFAULT_COUNT = 16384
 BENCH_SOCKET_COUNT = 256
+BENCH_THREAD_COUNT = 1024
+BENCH_HEADER_COUNT = {"socket": BENCH_SOCKET_COUNT, "thread": BENCH_THREAD_COUNT, "threadpool": BENCH_THREAD_COUNT}
 BENCH_WARMUP_ROUNDS = 4
+BENCH_POOL_WORKERS = 4
 
 BENCH_MIB = 1 << 20
 BENCH_NS = 1_000_000_000
@@ -105,6 +114,12 @@ def workloads(n: int):
 			"reset": ("reset", 1, n, 0),
 		},
 		"pool": {op: (op, batch, n, 0) for op in ("release", "reuse")},
+		"mutex": {"lock": ("lock", 1, n, 0)},
+		"condvar": {"ping-pong": ("ping_pong", 1, n, 0)},
+		"mpmcqueue": {op: (op.replace("-", "_"), n, total, 0) for op in ("push-pop", "handoff")},
+		"thread": {"spawn-join": ("spawn_join", 1, total, 0)},
+		"threadpool": {"submit-wait": ("submit_wait", BENCH_POOL_WORKERS, total, 0)},
+		"waitgroup": {"add-done": ("add_done", 1, n, 0)},
 
 		"filez": {
 			op: (op.replace("-", "_"), len(BENCH_LINE), n, len(BENCH_LINE))
@@ -122,7 +137,7 @@ def workloads(n: int):
 
 def selected_operations(args):
 	for header in args.header or BENCH_IMPL:
-		count = args.count or (BENCH_SOCKET_COUNT if header == "socket" else BENCH_DEFAULT_COUNT)
+		count = args.count or BENCH_HEADER_COUNT.get(header, BENCH_DEFAULT_COUNT)
 
 		for op, workload in workloads(count)[header].items():
 			if args.operation and op not in args.operation:

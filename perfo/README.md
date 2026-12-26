@@ -15,7 +15,7 @@ make bench BENCH_ARGS="--header vector --language c --count 262144 --rounds 16 -
 
 You can specify `--header`, `--operation` or `--language` (`c`, `cpp`, `go`, `python`) multiple times. C is always included in the comparisons. `--list` shows you what's available without compiling anything.
 
-The default is five samples of four rounds each, where a round is 16,384 operations (256 for sockets). If you change `--count` make sure it's a positive power of two.
+The default is five samples of four rounds each, where a round is 16,384 operations (256 for sockets, 1,024 for threads). If you change `--count` make sure it's a positive power of two.
 
 Each percentage uses the median time per operation: `(C time - other time) / other time * 100`. As an example, `-25%` under Go means your implementation took 25% less time than Go's. A dash means the comparison either wasn't available or you filtered it out.
 
@@ -64,6 +64,12 @@ Some comparisons are missing because the other language's API doesn't allow the 
 | `filez` | C++ `fstream`, Go `bufio`, Python binary files | `read-line`, `read-all`, `write` |
 | `csv` | Go `encoding/csv`, Python `csv` | `parse`, `serialize` |
 | `socket` | Go `net`, Python `socket` | `connect`, `latency`, `throughput` |
+| `mutex` | C++ `mutex` | `lock` |
+| `condvar` | C++ `condition_variable` | `ping-pong` |
+| `mpmcqueue` | C++ `queue` with `condition_variable`, Go channel, Python `queue.Queue` | `push-pop`, `handoff` |
+| `thread` | C++ `thread` | `spawn-join` |
+| `threadpool` | C++ `async`, Python `ThreadPoolExecutor` | `submit-wait` |
+| `waitgroup` | Go `sync.WaitGroup` | `add-done` |
 
 ### Vectors
 

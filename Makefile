@@ -1,4 +1,4 @@
-CFLAGS = -std=gnu11 -Wall -Wextra -Wno-unused-parameter -pedantic -g -Idsa -Iutil -Inet
+CFLAGS = -std=gnu11 -Wall -Wextra -Wno-unused-parameter -pedantic -g -Idsa -Iutil -Inet -Ithread
 CXXSTD = -std=c++17
 CXXFLAGS = $(CXXSTD) -Wall -Wextra -pedantic -g
 BENCH_FLAGS = -O2 -Iperfo/c -MMD -MP
@@ -9,7 +9,8 @@ GO = go
 all: test potholez
 
 test: test_arena test_bloom test_csv test_fifo test_filez test_hashmap test_linkedlist \
-      test_pool test_socket test_stringz test_vector
+      test_platform test_pool test_socket test_stringz test_vector \
+      test_thread test_mutex test_condvar test_mpmcqueue test_waitgroup test_threadpool
 
 bench:
 	python3 perfo/bench.py $(BENCH_ARGS)
@@ -52,6 +53,10 @@ test_linkedlist: build/test_linkedlist
 build/test_linkedlist: tests/test_linkedlist.c dsa/linkedlist.h dsa/fifo.h | build
 	$(CC) $(CFLAGS) tests/test_linkedlist.c -o build/test_linkedlist
 
+test_platform: build/test_platform
+build/test_platform: tests/test_platform.c util/platform.h | build
+	$(CC) $(CFLAGS) tests/test_platform.c -o build/test_platform
+
 test_pool: build/test_pool
 build/test_pool: tests/test_pool.c util/pool.h dsa/fifo.h | build
 	$(CC) $(CFLAGS) tests/test_pool.c -o build/test_pool
@@ -67,6 +72,31 @@ build/test_stringz: tests/test_stringz.c util/stringz.h | build
 test_vector: build/test_vector
 build/test_vector: tests/test_vector.c dsa/vector.h | build
 	$(CC) $(CFLAGS) tests/test_vector.c -o build/test_vector
+
+# thread/
+test_thread: build/test_thread
+build/test_thread: tests/test_thread.c thread/thread.h util/platform.h | build
+	$(CC) $(CFLAGS) tests/test_thread.c -o build/test_thread -pthread
+
+test_mutex: build/test_mutex
+build/test_mutex: tests/test_mutex.c thread/mutex.h thread/thread.h util/platform.h | build
+	$(CC) $(CFLAGS) tests/test_mutex.c -o build/test_mutex -pthread
+
+test_condvar: build/test_condvar
+build/test_condvar: tests/test_condvar.c thread/condvar.h thread/mutex.h thread/thread.h util/platform.h | build
+	$(CC) $(CFLAGS) tests/test_condvar.c -o build/test_condvar -pthread
+
+test_mpmcqueue: build/test_mpmcqueue
+build/test_mpmcqueue: tests/test_mpmcqueue.c thread/mpmcqueue.h thread/condvar.h thread/mutex.h thread/thread.h dsa/fifo.h util/platform.h | build
+	$(CC) $(CFLAGS) tests/test_mpmcqueue.c -o build/test_mpmcqueue -pthread
+
+test_waitgroup: build/test_waitgroup
+build/test_waitgroup: tests/test_waitgroup.c thread/waitgroup.h thread/condvar.h thread/mutex.h util/platform.h thread/thread.h | build
+	$(CC) $(CFLAGS) tests/test_waitgroup.c -o build/test_waitgroup -pthread
+
+test_threadpool: build/test_threadpool
+build/test_threadpool: tests/test_threadpool.c thread/threadpool.h thread/mpmcqueue.h thread/condvar.h thread/mutex.h thread/thread.h dsa/fifo.h util/platform.h thread/waitgroup.h | build
+	$(CC) $(CFLAGS) tests/test_threadpool.c -o build/test_threadpool -pthread
 
 # C benchmarks
 
@@ -105,6 +135,25 @@ build/bench_stringz: perfo/c/bench_stringz.c util/stringz.h build/bench_main.o
 build/bench_vector: perfo/c/bench_vector.c dsa/vector.h build/bench_main.o
 	$(CC) $(CFLAGS) $(BENCH_FLAGS) perfo/c/bench_vector.c build/bench_main.o -o build/bench_vector
 
+# thread/
+build/bench_thread: perfo/c/bench_thread.c thread/thread.h build/bench_main.o
+	$(CC) $(CFLAGS) $(BENCH_FLAGS) perfo/c/bench_thread.c build/bench_main.o -o build/bench_thread -pthread
+
+build/bench_mutex: perfo/c/bench_mutex.c thread/mutex.h build/bench_main.o
+	$(CC) $(CFLAGS) $(BENCH_FLAGS) perfo/c/bench_mutex.c build/bench_main.o -o build/bench_mutex -pthread
+
+build/bench_condvar: perfo/c/bench_condvar.c thread/condvar.h thread/mutex.h thread/thread.h build/bench_main.o
+	$(CC) $(CFLAGS) $(BENCH_FLAGS) perfo/c/bench_condvar.c build/bench_main.o -o build/bench_condvar -pthread
+
+build/bench_mpmcqueue: perfo/c/bench_mpmcqueue.c thread/mpmcqueue.h thread/thread.h build/bench_main.o
+	$(CC) $(CFLAGS) $(BENCH_FLAGS) perfo/c/bench_mpmcqueue.c build/bench_main.o -o build/bench_mpmcqueue -pthread
+
+build/bench_waitgroup: perfo/c/bench_waitgroup.c thread/waitgroup.h build/bench_main.o
+	$(CC) $(CFLAGS) $(BENCH_FLAGS) perfo/c/bench_waitgroup.c build/bench_main.o -o build/bench_waitgroup -pthread
+
+build/bench_threadpool: perfo/c/bench_threadpool.c thread/threadpool.h thread/waitgroup.h build/bench_main.o
+	$(CC) $(CFLAGS) $(BENCH_FLAGS) perfo/c/bench_threadpool.c build/bench_main.o -o build/bench_threadpool -pthread
+
 # C++ benchmarks
 
 build/bench_arena_cpp: perfo/cpp/bench_arena.cpp build/bench_main.o
@@ -131,6 +180,22 @@ build/bench_stringz_cpp: perfo/cpp/bench_stringz.cpp build/bench_main.o
 
 build/bench_vector_cpp: perfo/cpp/bench_vector.cpp build/bench_main.o
 	$(CXX) $(CXXFLAGS) $(BENCH_FLAGS) perfo/cpp/bench_vector.cpp build/bench_main.o -o build/bench_vector_cpp
+
+# thread/
+build/bench_thread_cpp: perfo/cpp/bench_thread.cpp build/bench_main.o
+	$(CXX) $(CXXFLAGS) $(BENCH_FLAGS) perfo/cpp/bench_thread.cpp build/bench_main.o -o build/bench_thread_cpp -pthread
+
+build/bench_mutex_cpp: perfo/cpp/bench_mutex.cpp build/bench_main.o
+	$(CXX) $(CXXFLAGS) $(BENCH_FLAGS) perfo/cpp/bench_mutex.cpp build/bench_main.o -o build/bench_mutex_cpp -pthread
+
+build/bench_condvar_cpp: perfo/cpp/bench_condvar.cpp build/bench_main.o
+	$(CXX) $(CXXFLAGS) $(BENCH_FLAGS) perfo/cpp/bench_condvar.cpp build/bench_main.o -o build/bench_condvar_cpp -pthread
+
+build/bench_mpmcqueue_cpp: perfo/cpp/bench_mpmcqueue.cpp build/bench_main.o
+	$(CXX) $(CXXFLAGS) $(BENCH_FLAGS) perfo/cpp/bench_mpmcqueue.cpp build/bench_main.o -o build/bench_mpmcqueue_cpp -pthread
+
+build/bench_threadpool_cpp: perfo/cpp/bench_threadpool.cpp build/bench_main.o
+	$(CXX) $(CXXFLAGS) $(BENCH_FLAGS) perfo/cpp/bench_threadpool.cpp build/bench_main.o -o build/bench_threadpool_cpp -pthread
 
 # Go benchmarks
 
@@ -160,3 +225,10 @@ build/bench_stringz_go: go.mod perfo/go/internal/bench/bench.go perfo/go/interna
 
 build/bench_vector_go: go.mod perfo/go/internal/bench/bench.go perfo/go/internal/bench/clock_linux.go perfo/go/vector/bench_vector.go | build
 	$(GO) build -o build/bench_vector_go ./perfo/go/vector
+
+# thread/
+build/bench_mpmcqueue_go: go.mod perfo/go/internal/bench/bench.go perfo/go/internal/bench/clock_linux.go perfo/go/mpmcqueue/bench_mpmcqueue.go | build
+	$(GO) build -o build/bench_mpmcqueue_go ./perfo/go/mpmcqueue
+
+build/bench_waitgroup_go: go.mod perfo/go/internal/bench/bench.go perfo/go/internal/bench/clock_linux.go perfo/go/waitgroup/bench_waitgroup.go | build
+	$(GO) build -o build/bench_waitgroup_go ./perfo/go/waitgroup

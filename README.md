@@ -43,11 +43,18 @@ Below is a table showing every header, the approximate lines of code that my ref
 | header | reference LOC | difficulty | reason |
 | --- | --- | --- | --- |
 | `arena.h` | 80 | `trivial` | pointer go up |
+| `platform.h` | 20 | `trivial` | preprocessor shenanigans |
 | `pool.h` | 110 | `easy` | a little bit of pointer maths |
+| `thread.h` | 150 | `easy` | wrapper around pthread/winapi |
+| `mutex.h` | 90 | `easy` or `medium` | wrapper or custom impl on atomics + futex |
+| `condvar.h` | 100 | `easy` or `medium` | wrapper or custom impl on atomics + futex |
+| `waitgroup.h` | 110 | `easy` or `medium` | wrapper or custom impl on atomics + futex |
 | `fifo.h` | 130 | `easy` | circular buffer with extra steps |
 | `linkedlist.h` | 250 | `easy` | grandma can do a linked list |
 | `vector.h` | 150 | `medium` | shrinking/growing |
 | `bloom.h` | 130 | `medium` | bit operations and kinda odd probability maths |
+| `mpmcqueue.h` | 160 | `medium` | easy to deadlock and hang thyself |
+| `threadpool.h` | 150 | `medium` or `hard` | depends on correctness of `mpmcq` and `waitgroup`, harder with intrusive linked list |
 | `filez.h` | 240 | `medium*` | dynamic reading of lines, file pointers |
 | `csv.h` | 200 | `med-hard^` | quote parsing, string tokenisation |
 | `hashmap.h` | 210 | `hard` | hash collisions |

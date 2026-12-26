@@ -25,4 +25,13 @@ for source in "$@"; do
 		--track-origins=yes \
 		--error-exitcode=1 \
 		"./build/$test"
+
+	# Using helgrind to catch data races
+	case "$test" in
+	test_mutex | test_condvar | test_waitgroup | test_mpmcqueue | test_threadpool)
+		valgrind --tool=helgrind \
+			--error-exitcode=1 \
+			"./build/$test"
+		;;
+	esac
 done
